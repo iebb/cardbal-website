@@ -14,6 +14,23 @@ const privacyUpdated = '2026-10-31';
 const reportsUrl = 'https://cardbal.ieb.app/';
 const sourceUrl = 'https://github.com/iebb/TransitICReader';
 const telegramUrl = 'https://t.me/cardbal';
+const sourceRepo = 'iebb/TransitICReader';
+// Shown on the Open source tiles. Each build refreshes it from the GitHub API; when the API
+// is unreachable or rate-limited, the last committed count keeps the build working offline.
+const fallbackStars = 28;
+const starCount = await (async () => {
+  try {
+    const response = await fetch(`https://api.github.com/repos/${sourceRepo}`, { signal: AbortSignal.timeout(8000), headers: { accept: 'application/vnd.github+json', 'user-agent': 'cardbal-website-build' } });
+    if (!response.ok) throw new Error(`GitHub API ${response.status}`);
+    const count = (await response.json()).stargazers_count;
+    if (!Number.isInteger(count) || count < 0) throw new Error('No stargazer count in the response');
+    return count;
+  } catch (error) {
+    console.warn(`Using the committed star count (${fallbackStars}): ${error.message}`);
+    return fallbackStars;
+  }
+})();
+const stars = starCount >= 1000 ? `${(starCount / 1000).toFixed(starCount < 10000 ? 1 : 0).replace('.0', '')}k` : String(starCount);
 const esc = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 
 const svg = (body, cls = '') => `<svg class="i${cls ? ` ${cls}` : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
@@ -34,11 +51,16 @@ const icons = {
   code: svg('<path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5"/>'),
   send: svg('<path d="M20.5 3.5 10.8 13.2"/><path d="m20.5 3.5-6.2 17-3.5-7.3-7.3-3.5 17-6.2Z"/>'),
   mail: svg('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.8 7 8.2 6 8.2-6"/>'),
+  star: svg('<path d="m12 3.7 2.6 5.2 5.7.8-4.1 4 1 5.7-5.2-2.7-5.2 2.7 1-5.7-4.1-4 5.7-.8Z"/>'),
   lock: svg('<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7"/>')
 };
 const apple = '<svg class="apple" viewBox="0 0 24 28" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.6 4.5c1-1.2 1.7-2.8 1.5-4.5-1.5.1-3.2 1-4.3 2.2-1 1.1-1.8 2.8-1.5 4.4 1.6.1 3.2-.8 4.3-2.1ZM22.5 20.1c-.6 1.4-.9 2-1.7 3.3-1.1 1.6-2.6 3.7-4.5 3.7-1.7 0-2.1-1.1-4.4-1.1S9 27.2 7.4 27.1C5.5 27.1 4 25.2 3 23.6.1 19.2-.8 13.2 1 10.1 2.2 7.9 4.2 6.6 6.2 6.6c2.1 0 3.4 1.2 5.1 1.2 1.6 0 2.6-1.2 5.1-1.2 1.8 0 3.6 1 4.8 2.5-4.2 2.3-3.5 8.3 1.3 11Z"/></svg>';
 // Google Play mark, drawn in one colour like the Apple logo beside it.
 const play = '<svg class="play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M3.6 1.8 13.4 12l-9.8 10.2c-.4-.2-.6-.6-.6-1.1V2.9c0-.5.2-.9.6-1.1Z"/><path d="m14.5 13.1 2.6 2.7-11.6 6.6 9-9.3Z"/><path d="m17.1 8.2-2.6 2.7-9-9.3 11.6 6.6Z"/><path d="m18.4 8.9 2.7 1.6c1.1.6 1.1 2.4 0 3l-2.7 1.6-2.8-3.1 2.8-3.1Z"/></svg>';
+
+// GitHub's invertocat mark, drawn in one colour like the store marks.
+const github = '<svg class="gh-mark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>';
+const githubBadge = `<a class="gh" href="${sourceUrl}">${github}<span>GitHub</span><span class="gh-stars">${icons.star}${stars}</span></a>`;
 
 // Region "lines": code, card standard and colour token. Order matches every locale's cards.regions.
 const regions = [
@@ -285,6 +307,7 @@ function render(code) {
         <article class="tile tile-source reveal">
           <span class="tile-icon">${icons.code}</span>
           <div class="tile-text"><h3>${esc(m.source.title)}</h3><p>${esc(m.source.body)}</p></div>
+          ${githubBadge}
           <dl class="code-table">${sourceRows.map(([std, sys, cards]) => `<div><dt>${esc(std)}</dt><dd><span>${esc(sys)}</span>${esc(cards)}</dd></div>`).join('')}</dl>
           <a class="link-arrow" href="${sourceUrl}">${esc(m.source.link)}${icons.arrow}</a>
         </article>
@@ -356,7 +379,7 @@ function render(code) {
 const supportRoutes = [
   { cls: 'tile-reports', icon: icons.pin, href: reportsUrl },
   { cls: 'tile-telegram', icon: icons.send, href: telegramUrl },
-  { cls: 'tile-source', icon: icons.code, href: `${sourceUrl}/issues` },
+  { cls: 'tile-source', icon: icons.code, href: `${sourceUrl}/issues`, extra: githubBadge },
   { cls: '', icon: icons.lock, page: 'privacy/' }
 ];
 // Quick fixes that end with a link to a home-page section; the matching locale items carry a third entry, the link text.
@@ -391,7 +414,7 @@ function renderSupport(code) {
       <div class="routes">${supportRoutes.map((route, i) => `<article class="tile${route.cls ? ` ${route.cls}` : ''} reveal">
         <span class="tile-icon">${route.icon}</span>
         <div class="tile-text"><h3>${esc(r.items[i].title)}</h3><p>${esc(r.items[i].body)}</p></div>
-        <a class="link-arrow" href="${route.href ?? `/${code}/${route.page}`}">${esc(r.items[i].link)}${icons.arrow}</a>
+        ${route.extra || ''}<a class="link-arrow" href="${route.href ?? `/${code}/${route.page}`}">${esc(r.items[i].link)}${icons.arrow}</a>
       </article>`).join('')}</div>
     </div>
   </section>`;

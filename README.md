@@ -45,6 +45,8 @@ Each language also has a support page at `/{lang}/support/`: the support email (
 
 Each language also has the app's privacy policy at `/{lang}/privacy/`: twelve numbered sections covering on-device reading, online checks with card operators (Octopus Online, Lignes d’Azur), Help Improve Korean Cards, station reports, Firebase Analytics, card artwork, maps, backups, the debug log, platform processing, changes, and the privacy contact (`privacy@ieb.app`). The English text in `src/locales.mjs` is the authoritative version; the other languages are translations that use the app's own setting and button names where the app is localized, and the English names in Mongolian. Every footer and the support page link to the privacy page in the same language.
 
+The Open source tile and the support page's GitHub tile show the repository's star count. `scripts/build.mjs` fetches it from the GitHub API at build time and falls back to the last committed count when the API is unreachable, so the number refreshes with each deployment.
+
 The root includes the complete English page, `/support/` the English support page, and `/privacy/` the English privacy policy. A small inline script in `<head>` (allowed by its SHA-256 hash in the generated CSP) sends all three to a previously selected or supported browser language before first paint. Explicit language URLs always take priority. Language selection remains available without JavaScript, as do the main content, App Store and Google Play links, and expandable FAQs.
 
 Edit `src/locales.mjs`, `src/site.css`, `src/site.js`, and `scripts/build.mjs`. The build rejects any locale whose keys or list lengths differ from English.

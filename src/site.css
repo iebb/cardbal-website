@@ -391,6 +391,12 @@ html:is([lang=ja], [lang=zh-Hans], [lang=ko]) .flow li { font-family: inherit; f
 .code-table dd { color: #d5d8dc; }
 .code-table dd span { display: block; color: var(--dim-d); }
 .tile-source .link-arrow { margin-top: 0; }
+/* GitHub star badge on the Open source tiles */
+.gh { display: inline-flex; align-items: center; gap: 9px; width: fit-content; padding: 9px 14px; border: 1px solid var(--rule-d); border-radius: 999px; background: rgba(255, 255, 255, .05); color: var(--white); font: 600 13px/1 var(--mono); transition: background .2s, border-color .2s; }
+.gh:hover { background: rgba(255, 255, 255, .09); border-color: rgba(255, 255, 255, .22); }
+.gh-mark { width: 17px; height: 17px; flex: none; }
+.gh-stars { display: inline-flex; align-items: center; gap: 5px; padding-left: 11px; border-left: 1px solid var(--rule-d); color: var(--signal); }
+.gh-stars .i { width: 14px; height: 14px; }
 
 /* Network map */
 .lines { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
