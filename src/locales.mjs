@@ -4,7 +4,7 @@ export const locales = {
   en: {
     name: 'English', htmlLang: 'en', store: 'us', ogLocale: 'en_US',
     title: 'CardBal — Transit cards, decoded. For iPhone and Android.',
-    description: 'Read supported transit and stored-value cards with your iPhone or Android phone. See balances, trip history, card details and raw data for cards from Japan, South Korea, China, Hong Kong, Mongolia, France and Portugal — including Apple Wallet cards on another device in Service Mode.',
+    description: 'Read transit cards on iPhone and Android: balances, trips, card details and raw data for cards from Japan, Korea, China, Hong Kong, Mongolia and Europe.',
     skip: 'Skip to content', language: 'Choose language', menu: 'Menu', navLabel: 'Sections',
     nav: ['The read', 'Pro', 'Cards', 'Service Mode', 'FAQ'],
     download: 'Get CardBal', appStore: ['Download on the', 'App Store'], googlePlay: ['Get it on', 'Google Play'],
@@ -684,7 +684,7 @@ export const locales = {
   mn: {
     name: 'Монгол', htmlLang: 'mn', store: 'mn', ogLocale: 'mn_MN',
     title: 'CardBal — Тээврийн картаа нарийн уншаарай.',
-    description: 'iPhone эсвэл Android утсаараа дэмжигдэх тээврийн болон урьдчилсан төлбөрт картаа уншуулаарай. Япон, Өмнөд Солонгос, Хятад, Хонконг, Монгол, Франц, Португалийн картын үлдэгдэл, зорчилтын түүх, картын мэдээлэл, түүхий өгөгдлийг харах боломжтой. Өөр төхөөрөмжийн Apple Wallet дахь картыг үйлчилгээний горимд ч уншина.',
+    description: 'iPhone эсвэл Android утсаараа тээврийн картаа уншуулаарай: Япон, Солонгос, Хятад, Хонконг, Монгол болон Европын картын үлдэгдэл, зорчилт, түүхий өгөгдөл.',
     skip: 'Үндсэн хэсэг рүү очих', language: 'Хэл сонгох', menu: 'Цэс', navLabel: 'Хуудасны хэсгүүд',
     nav: ['Уншилт', 'Pro', 'Картууд', 'Үйлчилгээний горим', 'Түгээмэл асуулт'],
     download: 'CardBal татах', appStore: ['Татах', 'App Store'], googlePlay: ['Татах', 'Google Play'],

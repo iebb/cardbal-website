@@ -62,11 +62,15 @@ Supported cards and standards follow the live App Store and Google Play listings
 
 Share images (`src/assets/og/{locale}.png`, 1200×630) are rendered from `scripts/og.mjs` with local Google Chrome. Run `npm run og` after changing hero copy and commit the PNGs; the Pages build only copies them.
 
+`npm run images` (`scripts/images.mjs`, needing ImageMagick, pngquant, cwebp and avifenc) writes AVIF and WebP copies of every screenshot JPEG, 640px AVIF/WebP card artwork, the recompressed icon sizes (32, 96, 180, 192px) and `src/favicon.ico`. Run it after changing a screenshot, card artwork or `src/icon.png`, and commit the results. Pages serve them through `<picture>` with the JPEG or PNG as fallback.
+
 CardBal can read supported Apple Wallet transit cards on another iPhone or Apple Watch when Service Mode is enabled there. The website explains the two-device flow and links to Apple's localized setup guides. Availability and readable information depend on the card and issuer. Japanese Wallet calls the setting Help Mode (`ヘルプモード`).
 
 The website's Mongolian localization does not claim the native app is localized in Mongolian.
 
 The site uses local assets and system fonts (SF Pro and SF Mono on Apple devices), without third-party scripts or cookies. Its privacy links point to the site's own `/{lang}/privacy/` pages, which describe the app's data handling, including Firebase Analytics and optional contributions.
+
+Search and caching: every page carries schema.org JSON-LD (Organization, WebSite and WebPage; the home pages add a MobileApplication with both store links, the support and privacy pages a breadcrumb). The build copies each `/assets/` file a page references to a content-hashed name under `/static/`, served with a one-year immutable cache, and rewrites the page links to them; `/assets/` keeps the unhashed files for older links with a one-hour cache. The sitemap's `<lastmod>` is the last commit touching `src/` or `scripts/`. `_headers` adds HSTS, and `/site.webmanifest` points installs at the store apps. Keep meta descriptions under about 155 characters so search results don't cut them off.
 
 ## Custom domain
 

@@ -48,6 +48,8 @@ html {
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 body { margin: 0; font-size: 17px; line-height: 1.55; overflow-x: clip; background: var(--night); }
 img, svg { display: block; max-width: 100%; }
+/* <picture> only chooses the image format; its <img> lays out as if the wrapper were absent. */
+picture { display: contents; }
 a { color: inherit; text-decoration: none; }
 a, button, summary { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 p, h1, h2, h3, h4, dl, dd, figure { margin: 0; }
@@ -370,14 +372,14 @@ html:is([lang=ja], [lang=zh-Hans], [lang=ko]) .tile h3 { line-height: 1.32; lett
 .trips .badge { grid-row: span 2; }
 .fan { position: relative; height: 210px; margin-top: auto; }
 .fan img { position: absolute; left: 50%; bottom: 0; width: min(62%, 260px); height: auto; border-radius: 12px; box-shadow: 0 2px 0 rgba(255, 255, 255, .4) inset, 0 18px 36px -14px rgba(11, 12, 14, .4); transform-origin: 50% 120%; transition: transform .6s var(--ease); }
-.fan img:nth-child(1) { transform: translateX(-50%) rotate(-16deg); }
-.fan img:nth-child(2) { transform: translateX(-50%) rotate(-6deg); }
-.fan img:nth-child(3) { transform: translateX(-50%) rotate(5deg); }
-.fan img:nth-child(4) { transform: translateX(-50%) rotate(15deg); }
-.tile-collection:hover .fan img:nth-child(1) { transform: translateX(-62%) rotate(-22deg); }
-.tile-collection:hover .fan img:nth-child(2) { transform: translateX(-54%) rotate(-8deg); }
-.tile-collection:hover .fan img:nth-child(3) { transform: translateX(-46%) rotate(7deg); }
-.tile-collection:hover .fan img:nth-child(4) { transform: translateX(-38%) rotate(21deg); }
+.fan picture:nth-child(1) img { transform: translateX(-50%) rotate(-16deg); }
+.fan picture:nth-child(2) img { transform: translateX(-50%) rotate(-6deg); }
+.fan picture:nth-child(3) img { transform: translateX(-50%) rotate(5deg); }
+.fan picture:nth-child(4) img { transform: translateX(-50%) rotate(15deg); }
+.tile-collection:hover .fan picture:nth-child(1) img { transform: translateX(-62%) rotate(-22deg); }
+.tile-collection:hover .fan picture:nth-child(2) img { transform: translateX(-54%) rotate(-8deg); }
+.tile-collection:hover .fan picture:nth-child(3) img { transform: translateX(-46%) rotate(7deg); }
+.tile-collection:hover .fan picture:nth-child(4) img { transform: translateX(-38%) rotate(21deg); }
 .flow { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: auto; }
 .flow::before { content: ""; position: absolute; left: 16.7%; right: 16.7%; top: 28px; border-top: 2px dashed rgba(11, 12, 14, .22); }
 .flow li { position: relative; display: grid; justify-items: center; gap: 12px; text-align: center; color: var(--mute); font: 500 12px/1.35 var(--mono); }

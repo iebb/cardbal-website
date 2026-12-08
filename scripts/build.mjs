@@ -2,10 +2,12 @@ import { mkdir, rm, copyFile, cp, writeFile, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { locales } from '../src/locales.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const output = path.join(root, 'dist');
+const site = 'https://cardb.al';
 const appId = '6760978958';
 const playPackage = 'ad.neko.cardbal.android';
 const supportEmail = 'support@ieb.app';
@@ -116,9 +118,11 @@ const storeButtons = (t, cls = '') => `<div class="store-row">${storeButton(t, c
 const stn = (number) => `<span class="stn" aria-hidden="true"><b>CB</b><i>${number}</i></span>`;
 const kicker = (number, text) => `<p class="kicker">${stn(number)}<span>${esc(text)}</span></p>`;
 const title = ([first, second], cls = 't2') => `<span>${esc(first)}</span> <span class="${cls}">${esc(second)}</span>`;
+const shotSet = (name, ext) => `/assets/screenshots/${name}-640.${ext} 640w, /assets/screenshots/${name}-900.${ext} 900w, /assets/screenshots/${name}.${ext} ${shotSize(name)[0]}w`;
+// AVIF and WebP sources (from `npm run images`) in front of the JPEG <img>, which styles and site.js address.
 const shot = (name, alt, { priority = false, sizes = '(max-width: 960px) 270px, 340px', cls = '' } = {}) => {
   const [width, height] = shotSize(name);
-  return `<img${cls ? ` class="${cls}"` : ''} src="/assets/screenshots/${name}-900.jpg" srcset="/assets/screenshots/${name}-640.jpg 640w, /assets/screenshots/${name}-900.jpg 900w, /assets/screenshots/${name}.jpg ${width}w" sizes="${sizes}" width="${width}" height="${height}" alt="${esc(alt)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
+  return `<picture><source type="image/avif" srcset="${shotSet(name, 'avif')}" sizes="${sizes}"><source type="image/webp" srcset="${shotSet(name, 'webp')}" sizes="${sizes}"><img${cls ? ` class="${cls}"` : ''} src="/assets/screenshots/${name}-900.jpg" srcset="${shotSet(name, 'jpg')}" sizes="${sizes}" width="${width}" height="${height}" alt="${esc(alt)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"></picture>`;
 };
 const phone = (screen, { cls = '', extra = '' } = {}) => `<div class="phone${cls ? ` ${cls}` : ''}"><div class="phone-screen">${screen}</div><span class="phone-island" aria-hidden="true"></span>${extra}</div>`;
 const flaps = (text, cells, cls) => `<span class="flaps ${cls}">${[...text.padEnd(cells)].slice(0, cells).map((char) => `<span class="f">${char === ' ' ? '' : esc(char)}</span>`).join('')}</span>`;
@@ -134,6 +138,35 @@ const navLinks = (t, base = '') => t.nav.map((label, i) => `<a href="${base}#${n
 // Line art for the two reading methods.
 const artPhysical = `<svg viewBox="0 0 280 170" fill="none" aria-hidden="true" focusable="false"><g class="art-phone"><rect x="95" y="62" width="90" height="150" rx="18"/><path d="M128 74h24"/></g><g class="art-waves"><path d="M118 52a30 30 0 0 1 44 0"/><path d="M106 40a48 48 0 0 1 68 0"/><path d="M94 28a66 66 0 0 1 92 0"/></g><g class="art-card" transform="rotate(-9 140 30)"><rect x="82" y="-12" width="116" height="72" rx="9"/><rect x="96" y="6" width="20" height="15" rx="3"/><path d="M96 42h40M150 42h30"/></g></svg>`;
 const artWallet = `<svg viewBox="0 0 280 170" fill="none" aria-hidden="true" focusable="false"><g class="art-phone" transform="rotate(-24 92 120)"><rect x="47" y="40" width="88" height="150" rx="18"/><rect class="art-fill" x="59" y="70" width="64" height="40" rx="6"/><path d="M80 52h22"/></g><g class="art-phone" transform="rotate(24 188 120)"><rect x="145" y="40" width="88" height="150" rx="18"/><path d="M178 52h22M160 76h44M160 90h56M160 104h34"/></g><g class="art-waves"><path d="M126 30a20 20 0 0 1 28 0"/><path d="M118 20a32 32 0 0 1 44 0"/><path d="M110 10a44 44 0 0 1 60 0"/></g></svg>`;
+
+// schema.org JSON-LD: the publisher, the website and this page; the home page also describes the app,
+// and the support and privacy pages carry a breadcrumb back to it.
+const appStoreUrl = `https://apps.apple.com/app/id${appId}`;
+const playStoreUrl = `https://play.google.com/store/apps/details?id=${playPackage}`;
+function structuredData(code, page, pageTitle, description) {
+  const t = locales[code];
+  const url = `${site}/${code}/${page}`;
+  const publisher = { '@type': 'Organization', '@id': `${site}/#publisher`, name: 'Kitta Ltd', url: 'https://kitta.co/' };
+  const website = { '@type': 'WebSite', '@id': `${site}/#website`, name: 'CardBal', url: `${site}/`, inLanguage: Object.values(locales).map((l) => l.htmlLang), publisher: { '@id': publisher['@id'] } };
+  const webPage = { '@type': 'WebPage', '@id': url, url, name: pageTitle, description, inLanguage: t.htmlLang, isPartOf: { '@id': website['@id'] }, primaryImageOfPage: `${site}/assets/og/${code}.png` };
+  const graph = [publisher, website, webPage];
+  if (page) {
+    webPage.breadcrumb = { '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'CardBal', item: `${site}/${code}/` },
+      { '@type': 'ListItem', position: 2, name: page === 'support/' ? t.footer.support : t.footer.privacy, item: url }
+    ] };
+  } else {
+    webPage.about = { '@id': `${site}/#app` };
+    graph.push({
+      '@type': 'MobileApplication', '@id': `${site}/#app`, name: 'CardBal', description, url,
+      image: `${site}/assets/icon.png`, screenshot: `${site}/assets/screenshots/pro-wallet.jpg`,
+      operatingSystem: 'iOS 16.0 or later, Android 8.0 or later', applicationCategory: 'UtilitiesApplication',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      installUrl: storeUrl(t), sameAs: [appStoreUrl, playStoreUrl, sourceUrl], publisher: { '@id': publisher['@id'] }
+    });
+  }
+  return `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')}</script>`;
+}
 
 // Shared page frame. `page` is '' for the home page, 'support/' or 'privacy/'; section links on other pages go back to the home page.
 function layout(code, { page = '', title: pageTitle, description, preload = '', main }) {
@@ -175,8 +208,9 @@ function layout(code, { page = '', title: pageTitle, description, preload = '', 
   <link rel="canonical" href="https://cardb.al/${code}/${page}">${Object.entries(locales).map(([lang, l]) => `<link rel="alternate" hreflang="${l.htmlLang}" href="https://cardb.al/${lang}/${page}">`).join('')}<link rel="alternate" hreflang="x-default" href="https://cardb.al/${page}">
   <meta property="og:type" content="website"><meta property="og:site_name" content="CardBal"><meta property="og:title" content="${esc(pageTitle)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="https://cardb.al/${code}/${page}"><meta property="og:image" content="https://cardb.al/assets/og/${code}.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="${t.ogLocale}">
   <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(pageTitle)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="https://cardb.al/assets/og/${code}.png">
-  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png"><link rel="apple-touch-icon" href="/assets/icon-180.png">${preload}
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png"><link rel="apple-touch-icon" href="/assets/icon-180.png"><link rel="manifest" href="/site.webmanifest">${preload}
   <link rel="stylesheet" href="/assets/site.css"><script src="/assets/site.js" defer></script>
+  ${structuredData(code, page, pageTitle, description)}
 </head>
 ${typeset(`<body id="top">
   <a class="skip-link" href="#main">${esc(t.skip)}</a>
@@ -293,7 +327,7 @@ function render(code) {
         </article>
         <article class="tile tile-collection reveal">
           <div class="tile-text"><h3>${esc(m.collection.title)}</h3><p>${esc(m.collection.body)}</p></div>
-          <div class="fan" aria-hidden="true">${['icoca', 'pasmo', 'tmoney', 'suica'].map((name) => `<img src="/assets/${name}.png" alt="" width="1200" height="760" loading="lazy" decoding="async">`).join('')}</div>
+          <div class="fan" aria-hidden="true">${['icoca', 'pasmo', 'tmoney', 'suica'].map((name) => `<picture><source type="image/avif" srcset="/assets/${name}-640.avif"><source type="image/webp" srcset="/assets/${name}-640.webp"><img src="/assets/${name}.png" alt="" width="1200" height="760" loading="lazy" decoding="async"></picture>`).join('')}</div>
         </article>
         <article class="tile tile-device reveal">
           <div class="tile-text"><h3>${esc(m.device.title)}</h3><p>${esc(m.device.body)}</p></div>
@@ -370,7 +404,7 @@ function render(code) {
   return layout(code, {
     title: t.title,
     description: t.description,
-    preload: '\n  <link rel="preload" as="image" href="/assets/screenshots/pro-wallet-900.jpg" imagesrcset="/assets/screenshots/pro-wallet-640.jpg 640w, /assets/screenshots/pro-wallet-900.jpg 900w, /assets/screenshots/pro-wallet.jpg 1206w" imagesizes="(max-width: 960px) 270px, 340px">',
+    preload: `\n  <link rel="preload" as="image" type="image/avif" href="/assets/screenshots/pro-wallet-900.avif" imagesrcset="${shotSet('pro-wallet', 'avif')}" imagesizes="(max-width: 960px) 270px, 340px">`,
     main: [hero, board, read, pro, more, network, ways, faq, end].join('\n  ')
   });
 }
@@ -475,7 +509,7 @@ function renderNotFound() {
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CardBal — 404</title><meta name="robots" content="noindex"><meta name="theme-color" content="#0b0c0e">
-  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png"><link rel="stylesheet" href="/assets/site.css">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="stylesheet" href="/assets/site.css">
 </head>
 <body class="not-found-page">
   <main class="not-found wrap">
@@ -513,29 +547,67 @@ for (const [code, t] of Object.entries(locales)) {
 }
 if (locales.en.support.routes.items.length !== supportRoutes.length || locales.en.support.fixes.items.some((item, i) => (item.length === 3) !== Boolean(fixTargets[i]))) throw new Error('Support lists do not match the page structure');
 
+// Web app manifest: icons and theme for browsers, pointing installs at the store apps.
+const manifest = {
+  name: 'CardBal', short_name: 'CardBal', description: locales.en.description, start_url: '/', scope: '/', display: 'browser',
+  background_color: '#0b0c0e', theme_color: '#0b0c0e',
+  icons: [{ src: '/assets/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/assets/icon.png', sizes: '512x512', type: 'image/png' }],
+  prefer_related_applications: true,
+  related_applications: [{ platform: 'play', url: playStoreUrl, id: playPackage }, { platform: 'itunes', url: appStoreUrl }]
+};
+
+// Generated text files by path under dist/; their /assets/ references are fingerprinted before writing.
+const pages = new Map();
+for (const code of Object.keys(locales)) {
+  pages.set(`${code}/index.html`, render(code));
+  pages.set(`${code}/support/index.html`, renderSupport(code));
+  pages.set(`${code}/privacy/index.html`, renderPrivacy(code));
+}
+pages.set('index.html', render('en'));
+pages.set('support/index.html', renderSupport('en'));
+pages.set('privacy/index.html', renderPrivacy('en'));
+pages.set('404.html', renderNotFound());
+pages.set('site.webmanifest', JSON.stringify(manifest, null, 2) + '\n');
+
 await rm(output, { recursive: true, force: true });
 await mkdir(path.join(output, 'assets'), { recursive: true });
-for (const code of Object.keys(locales)) {
-  await mkdir(path.join(output, code, 'support'), { recursive: true });
-  await mkdir(path.join(output, code, 'privacy'), { recursive: true });
-  await writeFile(path.join(output, code, 'index.html'), render(code));
-  await writeFile(path.join(output, code, 'support', 'index.html'), renderSupport(code));
-  await writeFile(path.join(output, code, 'privacy', 'index.html'), renderPrivacy(code));
-}
-await writeFile(path.join(output, 'index.html'), render('en'));
-await mkdir(path.join(output, 'support'), { recursive: true });
-await writeFile(path.join(output, 'support', 'index.html'), renderSupport('en'));
-await mkdir(path.join(output, 'privacy'), { recursive: true });
-await writeFile(path.join(output, 'privacy', 'index.html'), renderPrivacy('en'));
-await writeFile(path.join(output, '404.html'), renderNotFound());
 await cp(path.join(root, 'src/assets'), path.join(output, 'assets'), { recursive: true, filter: (source) => !source.endsWith('manifest.json') && !source.endsWith('.DS_Store') });
 for (const asset of ['site.css', 'site.js']) await copyFile(path.join(root, 'src', asset), path.join(output, 'assets', asset));
 await copyFile(path.join(root, 'src/icon.png'), path.join(output, 'assets/icon.png'));
 await copyFile(path.join(root, 'src/social.png'), path.join(output, 'assets/social.png'));
-await writeFile(path.join(output, '_headers'), `/*\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()\n  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-${bootHash}'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; upgrade-insecure-requests\n/assets/*\n  Cache-Control: public, max-age=3600\n`);
+await copyFile(path.join(root, 'src/favicon.ico'), path.join(output, 'favicon.ico'));
+
+// Every /assets/ file a page references also gets a content-hashed copy under /static/, cached for a
+// year; pages link to those copies. The unhashed files stay at /assets/ for older links.
+const assetPattern = /\/assets\/[\w./-]+\.(?:png|jpe?g|webp|avif|css|js)\b/g;
+const fingerprints = new Map();
+for (const text of pages.values()) {
+  for (const url of new Set(text.match(assetPattern))) {
+    if (fingerprints.has(url)) continue;
+    const data = await readFile(path.join(output, url)).catch(() => { throw new Error(`Missing ${url}; run npm run images after changing images`); });
+    const hashed = url.replace(/^\/assets\//, '/static/').replace(/(\.\w+)$/, `.${createHash('sha256').update(data).digest('hex').slice(0, 10)}$1`);
+    await mkdir(path.join(output, path.dirname(hashed)), { recursive: true });
+    await writeFile(path.join(output, hashed), data);
+    fingerprints.set(url, hashed);
+  }
+}
+for (const [file, text] of pages) {
+  await mkdir(path.dirname(path.join(output, file)), { recursive: true });
+  await writeFile(path.join(output, file), text.replace(assetPattern, (url) => fingerprints.get(url)));
+}
+
+// Last change to the site's sources for the sitemap; the build time when git history is unavailable.
+const lastModified = (() => {
+  try {
+    return execFileSync('git', ['log', '-1', '--format=%cI', '--', 'src', 'scripts'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || new Date().toISOString();
+  } catch {
+    return new Date().toISOString();
+  }
+})();
+await writeFile(path.join(output, '_headers'), `/*\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()\n  Strict-Transport-Security: max-age=31536000\n  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-${bootHash}'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; upgrade-insecure-requests\n/assets/*\n  Cache-Control: public, max-age=3600\n/static/*\n  Cache-Control: public, max-age=31536000, immutable\n`);
 await writeFile(path.join(output, '_redirects'), '/zh-cn/ /zh/ 301\n/zh-hans/ /zh/ 301\n');
 await writeFile(path.join(output, 'robots.txt'), 'User-agent: *\nAllow: /\nSitemap: https://cardb.al/sitemap.xml\n');
-await writeFile(path.join(output, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${['', 'support/', 'privacy/'].flatMap((page) => Object.keys(locales).map((code) => `<url><loc>https://cardb.al/${code}/${page}</loc>${Object.entries(locales).map(([lang, t]) => `<xhtml:link rel="alternate" hreflang="${t.htmlLang}" href="https://cardb.al/${lang}/${page}"/>`).join('')}<xhtml:link rel="alternate" hreflang="x-default" href="https://cardb.al/${page}"/></url>`)).join('')}</urlset>`);
+await writeFile(path.join(output, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${['', 'support/', 'privacy/'].flatMap((page) => Object.keys(locales).map((code) => `<url><loc>https://cardb.al/${code}/${page}</loc><lastmod>${lastModified}</lastmod>${Object.entries(locales).map(([lang, t]) => `<xhtml:link rel="alternate" hreflang="${t.htmlLang}" href="https://cardb.al/${lang}/${page}"/>`).join('')}<xhtml:link rel="alternate" hreflang="x-default" href="https://cardb.al/${page}"/></url>`)).join('')}</urlset>`);
 const hash = createHash('sha256');
 for (const file of ['src/locales.mjs', 'src/site.css', 'src/site.js', 'scripts/build.mjs']) hash.update(await readFile(path.join(root, file)));
 for (const name of screenshots) hash.update(await readFile(path.join(root, 'src/assets/screenshots', `${name}.jpg`)));
